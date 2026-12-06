@@ -263,3 +263,26 @@ class LibroDAO:
 
             cursor.close()
             conexion.close()
+    
+    #====metodo que agregue para devolver los incativos        
+    @staticmethod
+    def restaurar_libro(codigo_libro):
+        conexion = Conexion.conectar()
+        try:
+            cursor = conexion.cursor()
+            sql = """
+            UPDATE Libros
+            SET Estado = 'Disponible',
+                Condicion = 'Bueno'
+            WHERE CodigoLibro = ?
+            """
+            cursor.execute(sql, (codigo_libro,))
+            conexion.commit()
+            return True
+        except Exception as e:
+            print("Error al restaurar libro:")
+            print(e)
+            return False
+        finally:
+            cursor.close()
+            conexion.close()

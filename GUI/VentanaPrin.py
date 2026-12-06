@@ -281,7 +281,7 @@ class VentanaLibro:
     def __init__(self, ventana_padre):
         self.ventana = tk.Toplevel(ventana_padre)
         self.ventana.title("Registro de Libros")
-        self.ventana.geometry("900x700")
+        self.ventana.geometry("1000x700")
 
         # Contenedor de pestanas
         self.notebook = ttk.Notebook(self.ventana)
@@ -334,10 +334,10 @@ class VentanaLibro:
         self.txt_anio_lib.grid(row=2, column=3, padx=10, pady=5)
 
         # --- FILA 3: Estado ---
-        tk.Label(frame_form, text="Estado:").grid(row=3, column=0, sticky="w", pady=5)
-        self.cmb_estado_lib = ttk.Combobox(frame_form, values=["Seleccionar", "Deteriorado", "Prestado"], state="readonly", width=19)
-        self.cmb_estado_lib.set("Seleccionar")
-        self.cmb_estado_lib.grid(row=3, column=1, padx=10, pady=5)
+        tk.Label(frame_form, text="Condicion:").grid(row=3, column=0, sticky="w", pady=5)
+        self.cmb_condicion_lib = ttk.Combobox(frame_form, values=["Bueno", "Regular", "Deteriorado"], state="readonly", width=19)
+        self.cmb_condicion_lib.set("Bueno")
+        self.cmb_condicion_lib.grid(row=3, column=1, padx=10, pady=5)
          
         # --- Botones ---
         frame_botones = tk.Frame(self.tab_libro)
@@ -354,6 +354,7 @@ class VentanaLibro:
         self.tabla_lib.heading("estado", text="Estado")
         self.tabla_lib
         self.tabla_lib.pack(fill="both", expand=True, padx=15, pady=10)
+        self.cargar_libros()
 
     # --- Metodos de accion ---
     def guardar_libro(self):
@@ -376,7 +377,6 @@ class VentanaLibro:
     #====================================================================================================
 
     def armar_tab_inactivar(self):
-        print("en mantenimiento")
 
         frame_form = tk.LabelFrame(self.tab_inactivar, text="Inactivar", padx=10, pady=10)
         frame_form.pack(fill="x", padx=15, pady=10)
@@ -392,8 +392,8 @@ class VentanaLibro:
          # --- Botones ---
         frame_botones = tk.Frame(self.tab_inactivar)
         frame_botones.pack(pady=5)
-        tk.Button(frame_botones, text="Inactivar", width=12, command=self.guardar_libro).pack(side="left", padx=5)
-        tk.Button(frame_botones, text="Limpiar", width=12, command=self.limpiar_libro).pack(side="left", padx=5)
+        tk.Button(frame_botones, text="Inactivar", width=12, command=self.inactivar_libro).pack(side="left", padx=5)
+        tk.Button(frame_botones, text="Limpiar", width=12, command=self.restaurar_libro).pack(side="left", padx=5)
 
         # --- Tabla Libros ---
         columnas = ("Cedula Docente", "codigo")
@@ -401,16 +401,85 @@ class VentanaLibro:
         self.tabla_inac.heading("Cedula docente", text="Cedula Docente")
         self.tabla_inac.heading("codigo", text="Codigo")
         self.tabla_inac.pack(fill="both", expand=True, padx=15, pady=10)
+        self.cargar_inactivos()
 
     def guardar_libro(self):
-        if not self.txt_dev_doce.get().strip() or not self.txt_dev_lib.get().strip():
-            messagebox.showwarning("Atencion", "Complete la cedula y codigo del libro", parent=self.ventana)
+        codigo = self.txt_cod_lib.get().strip()
+        nombre = self.txt_nom_lib.get().strip()
+        if not nombre or not codigo:
+            messagebox.showwarning("Atencion", "Complete el nombre y codigo del libro", parent=self.ventana)
             return
-        pass
+
+        ok = LibroDAO.insertar_libro(
+            codigo,
+            nombre,
+            self.txt_isbn_lib.get().strip(),
+            self.txt_autor_lib.get().strip(),
+            self.txt_edicion_lib.get().strip(),
+            self.txt_anio_lib.get().strip(),
+            "Disponible",
+            self.cmb_condicion_lib.get()
+        )
+        if ok:
+            messagebox.showinfo("Listo", "Libro guardado.", parent=self.ventana)
+            self.limpiar_libro()
+            self.cargar_libros()
+        else:
+            messagebox.showerror("Error", "No se pudo guardar el libro (revisa la consola).", parent=self.ventana)
+            
+            
+    def cargar_libros(self):
+        self.tabla_lib.delete(*self.tabla_lib.get_children())
+        for l in LibroDAO.consultar_libros():
+            self.tabla_lib.insert("", "end", values=(l.Nombre, l.CodigoLibro, l.Autor, l.Estado, l.Condicion))
+        
 
     def limpiar_libro(self):
-        self.txt_dev_doce.delete(0, tk.END)
+        self.txt_nom_lib.delete(0, tk.END)
+        self.txt_cod_lib.delete(0, tk.END)
+        self.txt_isbn_lib.delete(0, tk.END)
+        self.txt_autor_lib.delete(0, tk.END)
+        self.txt_edicion_lib.delete(0, tk.END)
+        self.txt_anio_lib.delete(0, tk.END)
+        self.cmb_condicion_lib.set("Bueno")
+        
+    def inactivar_libro(self):
+        codigo = self.txt_dev_lib.get().strip()
+        if not codigo:
+            messagebox.showwarning("Atencion", "Digite el codigo del libro", parent=self.ventana)
+            return
+        
+        if LibroDAO.inactivar_libro(codigo):
+            messagebox.showinfo("Listo", "Libro inactivado.", parent=self.ventana)
+            self.limpiar_inactivar()
+            self.cargar_libros()
+            self.cargar_inactivos()
+        else:
+            messagebox.showerror("Error", "No se pudo inactivar el libro", parent=self.ventana)
+            
+    def cargar_inactivos(self):
+        self.tabla_inac.delete(*self.tabla_inac.get_children())
+        for l in LibroDAO.consultar_libros():
+            if str(l.estado).lower() == "inactivo":
+                self.tabla_inac.insert("", "end", values=(l.CodigoLibro, l.Nombre))
+                
+    def limpiar_inactivar(self):
         self.txt_dev_lib.delete(0, tk.END)
+        self.txt_dev_doce.delete(0, tk.END)
+        
+    def restaurar_libro(self):
+        codigo = self.txt_dev_lib.get().strip()
+        if not codigo:
+            messagebox.showwarning("Atencion", "Digite el codigo del libro a restaurar", parent=self.ventana)
+            return
+
+        if LibroDAO.restaurar_libro(codigo):
+            messagebox.showinfo("Listo", "Libro restaurado a Disponible.", parent=self.ventana)
+            self.limpiar_inactivar()
+            self.cargar_libros()
+            self.cargar_inactivos()
+        else:
+            messagebox.showerror("Error", "No se pudo restaurar el libro.", parent=self.ventana)
 
 #====================================================================================================
 #Ventana de prestamos y devoluciones
@@ -420,7 +489,7 @@ class VentanaPrestamo:
     def __init__(self,ventana_padre):
         self.ventana = tk.Toplevel(ventana_padre)
         self.ventana.title("Registro de Prestamos y Devoluciones")
-        self.ventana.geometry("900x700")
+        self.ventana.geometry("1000x700")
 
         # Contenedor de pestanas
         self.notebook = ttk.Notebook(self.ventana)
@@ -435,7 +504,7 @@ class VentanaPrestamo:
 
         #dibujamos la tabla
         self.armar_tab_prestamo()
-        self.armar_tab_devoluciones()
+        self.armar_tab_devoluciones() 
     #====================================================================================================
     #prestamos
     #====================================================================================================
@@ -455,8 +524,12 @@ class VentanaPrestamo:
         
         # --- dias a prestar ---
         tk.Label(frame_form, text="Dias a prestar:").grid(row=1, column=0, sticky="w", pady=5)
-        self.cmb_dias_presta = ttk.Combobox(frame_form, values=["1", "2", "3","4","5","6","7","8","9","10","11","12",
-                                                                        "13","14","15"], state="readonly", width=19)
+        self.cmb_dias_presta = ttk.Combobox(
+            frame_form,
+            values=[str(i) for i in range(1, 16)],
+            state="readonly",
+            width=19
+        )
         self.cmb_dias_presta.set("1")
         self.cmb_dias_presta.grid(row=1, column=1, padx=10, pady=5)
                 
@@ -467,68 +540,134 @@ class VentanaPrestamo:
         tk.Button(frame_botones, text="Limpiar", width=12, command=self.limpiar_prestamo).pack(side="left", padx=5)
 
         # --- Tabla Libros ---
-        columnas = ("Codigo Libro", "Cedula", "autor" , "estado")
+        columnas = ("Codigo Libro", "Cedula", "Fecha Limite", "Estado")
         self.tabla_presta = ttk.Treeview(self.tab_prestamo, columns=columnas, show="headings")
         self.tabla_presta.heading("Codigo Libro", text="Codigo Libro")
         self.tabla_presta.heading("Cedula", text="Cedula")
-        self.tabla_presta.heading("autor", text="Autor")
-        self.tabla_presta.heading("estado", text="estado")
+        self.tabla_presta.heading("Fecha Limite", text="Fecha Limite")
+        self.tabla_presta.heading("Estado", text="Estado")
         self.tabla_presta.pack(fill="both", expand=True, padx=15, pady=10)
+        
+        self.cargar_prestamos()
 
     # --- Metodos de accion ---
     def guardar_prestamo(self):
-        if not self.txt_cod_presta.get().strip() or not self.txt_ced_presta.get().strip():
-            messagebox.showwarning("Atención", "Complete el codigo y cedula de la pesona", parent=self.ventana)
-            return
-        pass
+        from datetime import date, timedelta
+        codigo = self.txt_cod_presta.get().strip()
+        cedula = self.txt_ced_presta.get().strip()
 
+        if not codigo or not cedula:
+            messagebox.showwarning("Atencion", "Complete el codigo y cedula", parent=self.ventana)
+            return
+
+        dias = int(self.cmb_dias_presta.get())
+        fecha_registro = date.today()
+        fecha_devolucion = fecha_registro + timedelta(days=dias)
+
+        ok = PrestamoDAO.registrar_prestamo(cedula, codigo, fecha_registro, fecha_devolucion)
+
+        if ok:
+            messagebox.showinfo("Listo", f"Prestamo registrado hasta {fecha_devolucion}", parent=self.ventana)
+            self.limpiar_prestamo()
+            self.cargar_prestamos()
+            self.cargar_devoluciones()
+        else:
+            messagebox.showerror(
+                "Error",
+                "No se pudo registrar el prestamo (verificar que el libro este disponible y la cedula exista).",
+                parent=self.ventana
+            )
+            
+    def cargar_prestamos(self):       
+        self.tabla_presta.delete(*self.tabla_presta.get_children())
+        for p in PrestamoDAO.consultar_prestamos():
+            estado = "Devuelto" if p.FechaRealDevolucion else "Prestado"
+            self.tabla_presta.insert("", "end", values=(p.CodigoLibro, p.IdPersona, p.FechaDevolucion, estado))     
+         
+           
     def limpiar_prestamo(self):
         self.txt_cod_presta.delete(0, tk.END)
         self.txt_ced_presta.delete(0, tk.END)
-        self.txt_dias_presta.delete(0, tk.END)
+        self.cmb_dias_presta.set("1")
 
 
     #====================================================================================================   
     # devoluciones 
     #====================================================================================================
     def armar_tab_devoluciones(self):
-    
+        
         frame_form = tk.LabelFrame(self.tab_devolucion, text="Devoluciones", padx=10, pady=10)
         frame_form.pack(fill="x", padx=15, pady=10)
-            
-        # --- FILA 0:Cedula de persona y codigo libro ---
+
         tk.Label(frame_form, text="Cedula de la persona:").grid(row=0, column=0, sticky="w", pady=5)
-        self.txt_ced_presta = tk.Entry(frame_form, width=22)
-        self.txt_ced_presta.grid(row=0, column=1, padx=10, pady=5)
-            
+        self.txt_ced_dev = tk.Entry(frame_form, width=22)
+        self.txt_ced_dev.grid(row=0, column=1, padx=10, pady=5)
+
         tk.Label(frame_form, text="Codigo de libro:").grid(row=0, column=2, sticky="w", padx=(15, 0), pady=5)
-        self.txt_lib_presta = tk.Entry(frame_form, width=22)
-        self.txt_lib_presta.grid(row=0, column=3, padx=10, pady=5)
-            
-                    
-        # --- Botones ---
+        self.txt_lib_dev = tk.Entry(frame_form, width=22)
+        self.txt_lib_dev.grid(row=0, column=3, padx=10, pady=5)
+
         frame_botones = tk.Frame(self.tab_devolucion)
         frame_botones.pack(pady=5)
-        tk.Button(frame_botones, text="Devolver", width=12, command=self.guardar_prestamo).pack(side="left", padx=5)
-        tk.Button(frame_botones, text="Limpiar", width=12, command=self.limpiar_prestamo).pack(side="left", padx=5)
-    
-        # --- Tabla Libros ---
-        columnas = ("Cedula persona", "Codigo libro")
+        tk.Button(frame_botones, text="Devolver", width=12, command=self.guardar_devolucion).pack(side="left", padx=5)
+        tk.Button(frame_botones, text="Limpiar", width=12, command=self.limpiar_devolucion).pack(side="left", padx=5)
+
+        columnas = ("Cedula persona", "Codigo libro", "Fecha Devolucion", "Multa")
         self.tabla_devolucion = ttk.Treeview(self.tab_devolucion, columns=columnas, show="headings")
         self.tabla_devolucion.heading("Cedula persona", text="Cedula persona")
         self.tabla_devolucion.heading("Codigo libro", text="Codigo libro")
+        self.tabla_devolucion.heading("Fecha Devolucion", text="Fecha Devolucion")
+        self.tabla_devolucion.heading("Multa", text="Multa")
         self.tabla_devolucion.pack(fill="both", expand=True, padx=15, pady=10)
-    
-        # --- Metodos de accion ---
-    def guardar_prestamo(self):
-            if not self.txt_ced_presta.get().strip() or not self.txt_lib_presta.get().strip():
-                messagebox.showwarning("Atencion", "Complete la cedula y codigo del libro", parent=self.ventana)
-                return
-            pass
-    
-    def limpiar_prestamo(self):
-            self.txt_ced_presta.delete(0, tk.END)
-            self.txt_lib_presta.delete(0, tk.END)
+
+        self.cargar_devoluciones()
+
+    def guardar_devolucion(self):
+        from datetime import date, timedelta
+        cedula = self.txt_ced_dev.get().strip()
+        codigo = self.txt_lib_dev.get().strip()
+
+        if not cedula or not codigo:
+            messagebox.showwarning("Atencion", "Complete la cedula y codigo del libro", parent=self.ventana)
+            return
+
+        id_prestamo = None
+        for p in PrestamoDAO.consultar_prestamos():
+            if (
+                str(p.IdPersona).strip() == cedula
+                and str(p.CodigoLibro).strip() == codigo
+                and p.FechaRealDevolucion is None
+            ):
+                id_prestamo = p.IdPrestamo
+                break
+
+        if id_prestamo is None:
+            messagebox.showerror("Error", "No se encontro un prestamo activo con esa cedula y codigo.", parent=self.ventana)
+            return
+
+        multa = PrestamoDAO.registrar_devolucion(id_prestamo)
+        if multa is not None:
+            msg = "Devolucion registrada sin multa." if multa == 0 else f"Devolucion registrada. Multa por retraso: ₡{multa}"
+            messagebox.showinfo("Listo", msg, parent=self.ventana)
+            self.limpiar_devolucion()
+            self.cargar_prestamos()
+            self.cargar_devoluciones()
+        else:
+            messagebox.showerror("Error", "No se pudo registrar la devolucion.", parent=self.ventana)
+
+    def cargar_devoluciones(self):
+        self.tabla_devolucion.delete(*self.tabla_devolucion.get_children())
+        for p in PrestamoDAO.consultar_prestamos():
+            if p.FechaRealDevolucion is not None:
+                self.tabla_devolucion.insert(
+                    "",
+                    "end",
+                    values=(p.IdPersona, p.CodigoLibro, p.FechaRealDevolucion, f"₡{p.Multa}")
+                )
+
+    def limpiar_devolucion(self):
+        self.txt_ced_dev.delete(0, tk.END)
+        self.txt_lib_dev.delete(0, tk.END)
 
 #====================================================================================================
 #====================================================================================================
