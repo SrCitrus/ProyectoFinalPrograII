@@ -19,7 +19,7 @@ class VentanaPersonas:
     def __init__(self, ventana_padre):
         self.ventana = tk.Toplevel(ventana_padre)
         self.ventana.title("Registro de Docentes y Estudiantes")
-        self.ventana.geometry("900x700")
+        self.ventana.geometry("1000x700")
 
         # Contenedor de pestanas
         self.notebook = ttk.Notebook(self.ventana)
@@ -101,13 +101,16 @@ class VentanaPersonas:
         tk.Button(frame_botones, text="Limpiar", width=12, command=self.limpiar_docente).pack(side="left", padx=5)
 
         # Tabla Docentes
-        columnas = ("nombre", "cedula", "carrera","correo")
+        columnas = ("nombre", "cedula", "carrera","correo","perfil")
         self.tabla_doc = ttk.Treeview(self.tab_docentes, columns=columnas, show="headings")
         self.tabla_doc.heading("nombre", text="Nombre")
         self.tabla_doc.heading("cedula", text="cedula")
         self.tabla_doc.heading("carrera", text="Carrera")
         self.tabla_doc.heading("correo", text="Correo")
+        self.tabla_doc.heading("perfil", text="Perfil")
         self.tabla_doc.pack(fill="both", expand=True, padx=15, pady=10)
+        
+        self.cargar_docentes()
 
     #====================================================================================================
     #====================================================================================================    
@@ -136,15 +139,15 @@ class VentanaPersonas:
 
         # --- FILA 2: Carrera y Estado Civil ---
         tk.Label(frame_form, text="Carrera:").grid(row=2, column=0, sticky="w", pady=5)
-        self.cmb_carrera_est = ttk.Combobox(frame_form, values=["Secretariado", "TI", "Criminologia","Odontolia",
+        self.cmb_carrera_estu = ttk.Combobox(frame_form, values=["Secretariado", "TI", "Criminologia","Odontolia",
                                                                "Big Data"], state="readonly", width=19)
-        self.cmb_carrera_est.set("Secretariado")
-        self.cmb_carrera_est.grid(row=2, column=1, padx=10, pady=5)
+        self.cmb_carrera_estu.set("Secretariado")
+        self.cmb_carrera_estu.grid(row=2, column=1, padx=10, pady=5)
         
         tk.Label(frame_form, text="Estado Civil:").grid(row=2, column=2, sticky="w", padx=(15, 0), pady=5)
         self.cmb_estadoCivil_est = ttk.Combobox(frame_form,values=["Soltero","Casado"],state="readonly",width=19)
-        self.cmb_estadoCivil_est.set("Soltero")
-        self.cmb_estadoCivil_est.grid(row=2 ,column=3, padx=10, pady=5)
+        self.cmb_estadoCivil_estu.set("Soltero")
+        self.cmb_estadoCivil_estu.grid(row=2 ,column=3, padx=10, pady=5)
 
         # --- FILA 3: Ano de Ingreso y Fecha de Nacimiento ---
         tk.Label(frame_form, text="Anio de Ingreso:").grid(row=3, column=0, sticky="w", pady=5)
@@ -171,37 +174,105 @@ class VentanaPersonas:
         tk.Button(frame_botones, text="Limpiar", width=12, command=self.limpiar_estudiante).pack(side="left", padx=5)
 
         # Tabla Estudiantes
-        columnas = ("nombre", "cedula", "carrera","correo")
+        columnas = ("nombre", "cedula", "carrera","correo","perfil")
         self.tabla_est = ttk.Treeview(self.tab_estudiantes, columns=columnas, show="headings")
         self.tabla_est.heading("nombre", text="Nombre")
         self.tabla_est.heading("cedula", text="cedula")
         self.tabla_est.heading("carrera", text="Carrera")
         self.tabla_est.heading("correo", text="Correo")
+        self.tabla_est.heading("perfil", text="Perfil") 
         self.tabla_est.pack(fill="both", expand=True, padx=15, pady=10)
+        
 
+        
+#====================================================================================================
+#====================================================================================================
     def guardar_docente(self):
-        if not self.txt_cod_doc.get().strip() or not self.txt_nom_doc.get().strip():
-            messagebox.showwarning("Atencion", "Complete los datos del docente", parent=self.ventana)
-            return
-        pass
+        anio = self.txt_anio_doce.get().strip()
+        fecha_ingreso = f"{anio}-01-01" if len(anio)== 4 and anio.isdigit() else anio
+        
+        ok =PersonaDAO.insertar_persona(
+            self.txt_cedu_doce.get().strip(),
+            self.txt_nom_doce.get().strip(),
+            self.txt_apelli_doce.get().strip(),
+            self.txt_nacio_doce.get().strip(),
+            self.cmb_carrera_doc.get().strip(),
+            self.cmb_estadoCivil_doc.get().strip(),
+            fecha_ingreso,
+            self.txt_fecha_nac_doce.get().strip(),
+            self.txt_tel_doce.get().strip(),
+            self.txt_correo_doce.get().strip(),
+            "Docente"
+        )
+        if ok:
+            messagebox.showinfo("Exito", "Docente registrado correctamente")
+            self.limpiar_docente()
+            self.cargar_docentes()
+        else:
+            messagebox.showerror("Error", "Error al registrar docente")
+            
+    def cargar_docentes(self):
+        self.tabla_doc.delete(*self.tabla_doc.get_children())
+        datos = PersonaDAO.consultar_personas()
+        print("Datos desde SQL:", datos) 
+        for p in datos:
+            self.tabla_doc.insert("", "end", values=(f"{p[1]} {p[2]}", p[0], p[4], p[9], p[10]))
 
     def limpiar_docente(self):
-        self.txt_cod_doc.delete(0, tk.END)
-        self.txt_nom_doc.delete(0, tk.END)
-        self.cmb_carrera_doc("Secretariado")
-        self.cmb_estadoCivil_doc("soltero")
+        self.txt_cedu_doce.delete(0, tk.END)
+        self.txt_nom_doce.delete(0, tk.END)
+        self.txt_apelli_doce.delete(0, tk.END)
+        self.txt_nacio_doce.delete(0, tk.END)
+        self.cmb_carrera_doc.set("Secretariado")
+        self.cmb_estadoCivil_doc.set("Soltero")
+        self.txt_fecha_nac_doce.delete(0, tk.END)
+        self.txt_tel_doce.delete(0, tk.END)
+        self.txt_correo_doce.delete(0, tk.END)
 
+#====================================================================================================
+#====================================================================================================
+    
     def guardar_estudiante(self):
-        if not self.txt_carne_est.get().strip() or not self.txt_nom_est.get().strip():
-            messagebox.showwarning("Atencion", "Complete los datos del estudiante", parent=self.ventana)
-            return
-        pass
+        anio = self.txt_anio_estu.get().strip()
+        fecha_ingreso = f"{anio}-01-01" if len(anio) == 4 and anio.isdigit() else anio
+
+        ok = PersonaDAO.insertar_persona(
+            self.txt_cedu_estu.get().strip(),
+            self.txt_nom_estu.get().strip(),
+            self.txt_apelli_estu.get().strip(),
+            self.txt_nacio_estu.get().strip(),
+            self.cmb_carrera_estu.get(),
+            self.cmb_estadoCivil_estu.get(),
+            fecha_ingreso,
+            self.txt_fecha_nac_estu.get().strip(),
+            self.txt_tel_estu.get().strip(),
+            self.txt_correo_estu.get().strip(),
+            "Estudiante"
+        )
+        if ok:
+            messagebox.showinfo("Listo", "Estudiante guardado.")
+            self.limpiar_estudiante()
+            self.cargar_estudiantes()
+        else:
+            messagebox.showerror("Error", "No se pudo guardar (revisa la consola y formato de fecha AAAA-MM-DD).")
+            
+    def cargar_estudiantes(self):
+        self.tabla_estu.delete(*self.tabla_estu.get_children())
+        datos = PersonaDAO.consultar_personas()
+        print("Datos desde SQL:", datos)
+        for p in datos:
+            self.tabla_estu.insert("", "end", values=(f"{p[1]} {p[2]}", p[0], p[4], p[9], p[10]))
 
     def limpiar_estudiante(self):
-        self.txt_carne_est.delete(0, tk.END)
-        self.txt_nom_est.delete(0, tk.END)
-        self.cmb_carrera_est("Secretariado")
-        self.cmb_estadoCivil_est("Soltero")
+        self.txt_cedu_estu.delete(0, tk.END)
+        self.txt_nom_estu.delete(0, tk.END)
+        self.txt_apelli_estu.delete(0, tk.END)
+        self.txt_nacio_estu.delete(0, tk.END)
+        self.cmb_carrera_estu.set("Secretariado")
+        self.cmb_estadoCivil_estu.set("Soltero")
+        self.txt_fecha_nac_estu.delete(0, tk.END)
+        self.txt_tel_estu.delete(0, tk.END)
+        self.txt_correo_estu.delete(0, tk.END)
 
 #====================================================================================================
 #====================================================================================================        
