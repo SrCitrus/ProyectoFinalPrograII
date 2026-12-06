@@ -1,3 +1,6 @@
+# Instrucciones
+## Pasos a seguir: 
+
 1. Instalar SQL Server Express 2022.
 2. Instalar SQL Server Management Studio.
 3. Crear la base ejecutando BibliotecaDB.sql.
