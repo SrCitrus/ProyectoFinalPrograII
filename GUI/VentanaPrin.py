@@ -1,0 +1,538 @@
+import tkinter as tk
+from tkinter import ttk, messagebox
+import sys
+import os
+
+sys.path.append(
+    os.path.dirname(
+        os.path.dirname(
+            os.path.abspath(__file__)
+        )
+    )
+)
+from DAO.PersonaDAO import PersonaDAO
+from DAO.LibroDAO import LibroDAO
+from DAO.PrestamoDAO import PrestamoDAO
+
+
+class VentanaPersonas:
+    def __init__(self, ventana_padre):
+        self.ventana = tk.Toplevel(ventana_padre)
+        self.ventana.title("Registro de Docentes y Estudiantes")
+        self.ventana.geometry("900x700")
+
+        # Contenedor de pestanas
+        self.notebook = ttk.Notebook(self.ventana)
+        self.notebook.pack(fill="both", expand=True, padx=10, pady=10)
+
+        # Creamos dos Frames (uno por cada pestana)
+        self.tab_docentes = tk.Frame(self.notebook)
+        self.tab_estudiantes = tk.Frame(self.notebook)
+       
+
+        self.notebook.add(self.tab_docentes, text="Docentes")
+        self.notebook.add(self.tab_estudiantes, text="Estudiantes")
+
+        # Llamamos a los metodos para que dibujen cada pestana
+        self.armar_tab_docentes()
+        self.armar_tab_estudiantes()
+
+    #====================================================================================================
+    #====================================================================================================    
+
+    def armar_tab_docentes(self):
+
+        frame_form = tk.LabelFrame(self.tab_docentes, text="Datos del Docente", padx=10, pady=10)
+        frame_form.pack(fill="x", padx=15, pady=10)
+
+        # --- FILA 0: Nombre y Apellido ---
+        tk.Label(frame_form, text="Nombre:").grid(row=0, column=0, sticky="w", pady=5)
+        self.txt_nom_doce = tk.Entry(frame_form, width=22)
+        self.txt_nom_doce.grid(row=0, column=1, padx=10, pady=5)
+
+        tk.Label(frame_form, text="Apellido:").grid(row=0, column=2, sticky="w", padx=(15, 0), pady=5)
+        self.txt_apelli_doce = tk.Entry(frame_form, width=22)
+        self.txt_apelli_doce.grid(row=0, column=3, padx=10, pady=5)
+
+        # --- FILA 1: Cedula y Nacionalidad ---
+        tk.Label(frame_form, text="Cedula:").grid(row=1, column=0, sticky="w", pady=5)
+        self.txt_cedu_doce = tk.Entry(frame_form, width=22)
+        self.txt_cedu_doce.grid(row=1, column=1, padx=10, pady=5)
+        
+        tk.Label(frame_form, text="Nacionalidad:").grid(row=1, column=2, sticky="w", padx=(15, 0), pady=5)
+        self.txt_nacio_doce = tk.Entry(frame_form, width=22)
+        self.txt_nacio_doce.grid(row=1, column=3, padx=10, pady=5)
+
+        # --- FILA 2: Carrera y Estado Civil ---
+        tk.Label(frame_form, text="Carrera:").grid(row=2, column=0, sticky="w", pady=5)
+        self.cmb_carrera_doc = ttk.Combobox(frame_form, values=["Secretariado", "TI", "Criminologia","Odontolia",
+                                                               "Big Data"], state="readonly", width=19)
+        self.cmb_carrera_doc.set("Secretariado")
+        self.cmb_carrera_doc.grid(row=2, column=1, padx=10, pady=5)
+        
+        tk.Label(frame_form, text="Estado Civil:").grid(row=2, column=2, sticky="w", padx=(15, 0), pady=5)
+        self.cmb_estadoCivil_doc = ttk.Combobox(frame_form,values=["Soltero","Casado"],state="readonly",width=19)
+        self.cmb_estadoCivil_doc.set("Soltero")
+        self.cmb_estadoCivil_doc.grid(row=2 ,column=3, padx=10, pady=5)
+
+        # --- FILA 3: Ano de Ingreso y Fecha de Nacimiento ---
+        tk.Label(frame_form, text="Anio de Ingreso:").grid(row=3, column=0, sticky="w", pady=5)
+        self.txt_anio_doce = tk.Entry(frame_form, width=22)
+        self.txt_anio_doce.grid(row=3, column=1, padx=10, pady=5)
+        
+        tk.Label(frame_form, text="Fecha de Nacimiento:").grid(row=3, column=2, sticky="w", padx=(15, 0), pady=5)
+        self.txt_fecha_nac_doce = tk.Entry(frame_form, width=22)
+        self.txt_fecha_nac_doce.grid(row=3, column=3, padx=10, pady=5)
+
+        # --- FILA 4: Telefono y Correo ---
+        tk.Label(frame_form, text="Telefono:").grid(row=4, column=0, sticky="w", pady=5)
+        self.txt_tel_doce = tk.Entry(frame_form, width=22)
+        self.txt_tel_doce.grid(row=4, column=1, padx=10, pady=5)
+        
+        tk.Label(frame_form, text="Correo:").grid(row=4, column=2, sticky="w", padx=(15, 0), pady=5)
+        self.txt_correo_doce = tk.Entry(frame_form, width=22)
+        self.txt_correo_doce.grid(row=4, column=3, padx=10, pady=5)
+        
+        
+        ##aqui va la parte de botones
+        frame_botones = tk.Frame(self.tab_docentes)
+        frame_botones.pack(pady=5)
+        tk.Button(frame_botones, text="Guardar", width=12, command=self.guardar_docente).pack(side="left", padx=5)
+        tk.Button(frame_botones, text="Limpiar", width=12, command=self.limpiar_docente).pack(side="left", padx=5)
+
+        # Tabla Docentes
+        columnas = ("nombre", "cedula", "carrera","correo")
+        self.tabla_doc = ttk.Treeview(self.tab_docentes, columns=columnas, show="headings")
+        self.tabla_doc.heading("nombre", text="Nombre")
+        self.tabla_doc.heading("cedula", text="cedula")
+        self.tabla_doc.heading("carrera", text="Carrera")
+        self.tabla_doc.heading("correo", text="Correo")
+        self.tabla_doc.pack(fill="both", expand=True, padx=15, pady=10)
+
+    #====================================================================================================
+    #====================================================================================================    
+
+    def armar_tab_estudiantes(self):
+        frame_form = tk.LabelFrame(self.tab_estudiantes, text="Datos del Estudiante", padx=10, pady=10)
+        frame_form.pack(fill="x", padx=15, pady=10)
+
+       # --- FILA 0: Nombre y Apellido ---
+        tk.Label(frame_form, text="Nombre:").grid(row=0, column=0, sticky="w", pady=5)
+        self.txt_nom_estu = tk.Entry(frame_form, width=22)
+        self.txt_nom_estu.grid(row=0, column=1, padx=10, pady=5)
+
+        tk.Label(frame_form, text="Apellido:").grid(row=0, column=2, sticky="w", padx=(15, 0), pady=5)
+        self.txt_apelli_estu = tk.Entry(frame_form, width=22)
+        self.txt_apelli_estu.grid(row=0, column=3, padx=10, pady=5)
+
+        # --- FILA 1: Cedula y Nacionalidad ---
+        tk.Label(frame_form, text="Cedula:").grid(row=1, column=0, sticky="w", pady=5)
+        self.txt_cedu_estu = tk.Entry(frame_form, width=22)
+        self.txt_cedu_estu.grid(row=1, column=1, padx=10, pady=5)
+        
+        tk.Label(frame_form, text="Nacionalidad:").grid(row=1, column=2, sticky="w", padx=(15, 0), pady=5)
+        self.txt_nacio_estu = tk.Entry(frame_form, width=22)
+        self.txt_nacio_estu.grid(row=1, column=3, padx=10, pady=5)
+
+        # --- FILA 2: Carrera y Estado Civil ---
+        tk.Label(frame_form, text="Carrera:").grid(row=2, column=0, sticky="w", pady=5)
+        self.cmb_carrera_est = ttk.Combobox(frame_form, values=["Secretariado", "TI", "Criminologia","Odontolia",
+                                                               "Big Data"], state="readonly", width=19)
+        self.cmb_carrera_est.set("Secretariado")
+        self.cmb_carrera_est.grid(row=2, column=1, padx=10, pady=5)
+        
+        tk.Label(frame_form, text="Estado Civil:").grid(row=2, column=2, sticky="w", padx=(15, 0), pady=5)
+        self.cmb_estadoCivil_est = ttk.Combobox(frame_form,values=["Soltero","Casado"],state="readonly",width=19)
+        self.cmb_estadoCivil_est.set("Soltero")
+        self.cmb_estadoCivil_est.grid(row=2 ,column=3, padx=10, pady=5)
+
+        # --- FILA 3: Ano de Ingreso y Fecha de Nacimiento ---
+        tk.Label(frame_form, text="Anio de Ingreso:").grid(row=3, column=0, sticky="w", pady=5)
+        self.txt_anio_estu = tk.Entry(frame_form, width=22)
+        self.txt_anio_estu.grid(row=3, column=1, padx=10, pady=5)
+        
+        tk.Label(frame_form, text="Fecha de Nacimiento:").grid(row=3, column=2, sticky="w", padx=(15, 0), pady=5)
+        self.txt_fecha_nac_estu = tk.Entry(frame_form, width=22)
+        self.txt_fecha_nac_estu.grid(row=3, column=3, padx=10, pady=5)
+
+        # --- FILA 4: Telefono y Correo ---
+        tk.Label(frame_form, text="Telefono:").grid(row=4, column=0, sticky="w", pady=5)
+        self.txt_tel_estu = tk.Entry(frame_form, width=22)
+        self.txt_tel_estu.grid(row=4, column=1, padx=10, pady=5)
+        
+        tk.Label(frame_form, text="Correo:").grid(row=4, column=2, sticky="w", padx=(15, 0), pady=5)
+        self.txt_correo_estu = tk.Entry(frame_form, width=22)
+        self.txt_correo_estu.grid(row=4, column=3, padx=10, pady=5)
+
+
+        frame_botones = tk.Frame(self.tab_estudiantes)
+        frame_botones.pack(pady=5)
+        tk.Button(frame_botones, text="Guardar", width=12, command=self.guardar_estudiante).pack(side="left", padx=5)
+        tk.Button(frame_botones, text="Limpiar", width=12, command=self.limpiar_estudiante).pack(side="left", padx=5)
+
+        # Tabla Estudiantes
+        columnas = ("nombre", "cedula", "carrera","correo")
+        self.tabla_est = ttk.Treeview(self.tab_estudiantes, columns=columnas, show="headings")
+        self.tabla_est.heading("nombre", text="Nombre")
+        self.tabla_est.heading("cedula", text="cedula")
+        self.tabla_est.heading("carrera", text="Carrera")
+        self.tabla_est.heading("correo", text="Correo")
+        self.tabla_est.pack(fill="both", expand=True, padx=15, pady=10)
+
+    def guardar_docente(self):
+        if not self.txt_cod_doc.get().strip() or not self.txt_nom_doc.get().strip():
+            messagebox.showwarning("Atencion", "Complete los datos del docente", parent=self.ventana)
+            return
+        pass
+
+    def limpiar_docente(self):
+        self.txt_cod_doc.delete(0, tk.END)
+        self.txt_nom_doc.delete(0, tk.END)
+        self.cmb_carrera_doc("Secretariado")
+        self.cmb_estadoCivil_doc("soltero")
+
+    def guardar_estudiante(self):
+        if not self.txt_carne_est.get().strip() or not self.txt_nom_est.get().strip():
+            messagebox.showwarning("Atencion", "Complete los datos del estudiante", parent=self.ventana)
+            return
+        pass
+
+    def limpiar_estudiante(self):
+        self.txt_carne_est.delete(0, tk.END)
+        self.txt_nom_est.delete(0, tk.END)
+        self.cmb_carrera_est("Secretariado")
+        self.cmb_estadoCivil_est("Soltero")
+
+#====================================================================================================
+#====================================================================================================        
+
+class VentanaLibro:
+    def __init__(self, ventana_padre):
+        self.ventana = tk.Toplevel(ventana_padre)
+        self.ventana.title("Registro de Libros")
+        self.ventana.geometry("900x700")
+
+        # Contenedor de pestanas
+        self.notebook = ttk.Notebook(self.ventana)
+        self.notebook.pack(fill="both", expand=True, padx=10, pady=10)
+
+        # Pestana de Libros
+        self.tab_libro = tk.Frame(self.notebook)
+        self.notebook.add(self.tab_libro, text="Libros")
+
+        #prestana de inactivar
+        self.tab_inactivar = tk.Frame(self.notebook)
+        self.notebook.add(self.tab_inactivar,text="Inactivar")
+
+        # Dibujamos el contenido
+        self.armar_tab_libro()
+        self.armar_tab_inactivar()
+
+    #====================================================================================================
+    #====================================================================================================    
+
+    def armar_tab_libro(self):
+        frame_form = tk.LabelFrame(self.tab_libro, text="Datos del Libro", padx=10, pady=10)
+        frame_form.pack(fill="x", padx=15, pady=10)
+
+        # --- FILA 0: Nombre del libro y Codigo ---
+        tk.Label(frame_form, text="Nombre del Libro:").grid(row=0, column=0, sticky="w", pady=5)
+        self.txt_nom_lib = tk.Entry(frame_form, width=22)
+        self.txt_nom_lib.grid(row=0, column=1, padx=10, pady=5)
+
+        tk.Label(frame_form, text="Codigo:").grid(row=0, column=2, sticky="w", padx=(15, 0), pady=5)
+        self.txt_cod_lib = tk.Entry(frame_form, width=22)
+        self.txt_cod_lib.grid(row=0, column=3, padx=10, pady=5)
+
+        # --- FILA 1: ISBN y Autor ---
+        tk.Label(frame_form, text="ISBN:").grid(row=1, column=0, sticky="w", pady=5)
+        self.txt_isbn_lib = tk.Entry(frame_form, width=22)
+        self.txt_isbn_lib.grid(row=1, column=1, padx=10, pady=5)
+        
+        tk.Label(frame_form, text="Autor:").grid(row=1, column=2, sticky="w", padx=(15, 0), pady=5)
+        self.txt_autor_lib = tk.Entry(frame_form, width=22)
+        self.txt_autor_lib.grid(row=1, column=3, padx=10, pady=5)
+
+        # --- FILA 2: Edicion y Anio de Publicacion ---
+        tk.Label(frame_form, text="Edicion:").grid(row=2, column=0, sticky="w", pady=5)
+        self.txt_edicion_lib = tk.Entry(frame_form, width=22)
+        self.txt_edicion_lib.grid(row=2, column=1, padx=10, pady=5)
+        
+        tk.Label(frame_form, text="Anio Publicacion:").grid(row=2, column=2, sticky="w", padx=(15, 0), pady=5)
+        self.txt_anio_lib = tk.Entry(frame_form, width=22)
+        self.txt_anio_lib.grid(row=2, column=3, padx=10, pady=5)
+
+        # --- FILA 3: Estado ---
+        tk.Label(frame_form, text="Estado:").grid(row=3, column=0, sticky="w", pady=5)
+        self.cmb_estado_lib = ttk.Combobox(frame_form, values=["Seleccionar", "Deteriorado", "Prestado"], state="readonly", width=19)
+        self.cmb_estado_lib.set("Seleccionar")
+        self.cmb_estado_lib.grid(row=3, column=1, padx=10, pady=5)
+         
+        # --- Botones ---
+        frame_botones = tk.Frame(self.tab_libro)
+        frame_botones.pack(pady=5)
+        tk.Button(frame_botones, text="Guardar", width=12, command=self.guardar_libro).pack(side="left", padx=5)
+        tk.Button(frame_botones, text="Limpiar", width=12, command=self.limpiar_libro).pack(side="left", padx=5)
+
+        # --- Tabla Libros ---
+        columnas = ("nombre", "codigo", "autor", "estado","prestamos")
+        self.tabla_lib = ttk.Treeview(self.tab_libro, columns=columnas, show="headings")
+        self.tabla_lib.heading("nombre", text="Nombre de Libro")
+        self.tabla_lib.heading("codigo", text="Codigo")
+        self.tabla_lib.heading("autor", text="Autor")
+        self.tabla_lib.heading("estado", text="Estado")
+        self.tabla_lib
+        self.tabla_lib.pack(fill="both", expand=True, padx=15, pady=10)
+
+    # --- Metodos de accion ---
+    def guardar_libro(self):
+        if not self.txt_nom_lib.get().strip() or not self.txt_cod_lib.get().strip():
+            messagebox.showwarning("Atencion", "Complete el nombre y codigo del libro", parent=self.ventana)
+            return
+        pass
+
+    def limpiar_libro(self):
+        self.txt_nom_lib.delete(0, tk.END)
+        self.txt_cod_lib.delete(0, tk.END)
+        self.txt_isbn_lib.delete(0, tk.END)
+        self.txt_autor_lib.delete(0, tk.END)
+        self.txt_edicion_lib.delete(0, tk.END)
+        self.txt_anio_lib.delete(0, tk.END)
+        self.cmb_estado_lib.set("Selecionar")
+
+    #====================================================================================================
+    #inactivar
+    #====================================================================================================
+
+    def armar_tab_inactivar(self):
+        print("en mantenimiento")
+
+        frame_form = tk.LabelFrame(self.tab_inactivar, text="Inactivar", padx=10, pady=10)
+        frame_form.pack(fill="x", padx=15, pady=10)
+
+        tk.Label(frame_form, text="Digite Cedula del Docente:").grid(row=0, column=0, sticky="w", pady=5)
+        self.txt_dev_doce = tk.Entry(frame_form, width=22)
+        self.txt_dev_doce.grid(row=0, column=1, padx=10, pady=5)
+        
+        tk.Label(frame_form, text="Codigo del libro:").grid(row=0, column=2, sticky="w", padx=(15, 0), pady=5)
+        self.txt_dev_lib = tk.Entry(frame_form, width=22)
+        self.txt_dev_lib.grid(row=0, column=3, padx=10, pady=5)
+
+         # --- Botones ---
+        frame_botones = tk.Frame(self.tab_inactivar)
+        frame_botones.pack(pady=5)
+        tk.Button(frame_botones, text="Inactivar", width=12, command=self.guardar_libro).pack(side="left", padx=5)
+        tk.Button(frame_botones, text="Limpiar", width=12, command=self.limpiar_libro).pack(side="left", padx=5)
+
+        # --- Tabla Libros ---
+        columnas = ("Cedula Docente", "codigo")
+        self.tabla_inac = ttk.Treeview(self.tab_libro, columns=columnas, show="headings")
+        self.tabla_inac.heading("Cedula docente", text="Cedula Docente")
+        self.tabla_inac.heading("codigo", text="Codigo")
+        self.tabla_inac.pack(fill="both", expand=True, padx=15, pady=10)
+
+    def guardar_libro(self):
+        if not self.txt_dev_doce.get().strip() or not self.txt_dev_lib.get().strip():
+            messagebox.showwarning("Atencion", "Complete la cedula y codigo del libro", parent=self.ventana)
+            return
+        pass
+
+    def limpiar_libro(self):
+        self.txt_dev_doce.delete(0, tk.END)
+        self.txt_dev_lib.delete(0, tk.END)
+
+#====================================================================================================
+#Ventana de prestamos y devoluciones
+#====================================================================================================
+
+class VentanaPrestamo:
+    def __init__(self,ventana_padre):
+        self.ventana = tk.Toplevel(ventana_padre)
+        self.ventana.title("Registro de Prestamos y Devoluciones")
+        self.ventana.geometry("900x700")
+
+        # Contenedor de pestanas
+        self.notebook = ttk.Notebook(self.ventana)
+        self.notebook.pack(fill="both", expand=True, padx=10, pady=10)
+        
+        # Pestaña de Libros
+        self.tab_prestamo = tk.Frame(self.notebook)
+        self.tab_devolucion = tk.Frame(self.notebook)
+
+        self.notebook.add(self.tab_prestamo, text="Prestamos")
+        self.notebook.add(self.tab_devolucion, text="Devoluciones")
+
+        #dibujamos la tabla
+        self.armar_tab_prestamo()
+        self.armar_tab_devoluciones()
+    #====================================================================================================
+    #prestamos
+    #====================================================================================================
+    def armar_tab_prestamo(self):
+
+        frame_form = tk.LabelFrame(self.tab_prestamo, text="Prestamos de Libros", padx=10, pady=10)
+        frame_form.pack(fill="x", padx=15, pady=10)
+        
+        # --- FILA 0:Codigo y cedula de la pesona ---
+        tk.Label(frame_form, text="Codigo del libro:").grid(row=0, column=0, sticky="w", pady=5)
+        self.txt_cod_presta = tk.Entry(frame_form, width=22)
+        self.txt_cod_presta.grid(row=0, column=1, padx=10, pady=5)
+        
+        tk.Label(frame_form, text="Digite su cedula:").grid(row=0, column=2, sticky="w", padx=(15, 0), pady=5)
+        self.txt_ced_presta = tk.Entry(frame_form, width=22)
+        self.txt_ced_presta.grid(row=0, column=3, padx=10, pady=5)
+        
+        # --- dias a prestar ---
+        tk.Label(frame_form, text="Dias a prestar:").grid(row=1, column=0, sticky="w", pady=5)
+        self.cmb_dias_presta = ttk.Combobox(frame_form, values=["1", "2", "3","4","5","6","7","8","9","10","11","12",
+                                                                        "13","14","15"], state="readonly", width=19)
+        self.cmb_dias_presta.set("1")
+        self.cmb_dias_presta.grid(row=1, column=1, padx=10, pady=5)
+                
+         # --- Botones ---
+        frame_botones = tk.Frame(self.tab_prestamo)
+        frame_botones.pack(pady=5)
+        tk.Button(frame_botones, text="Prestar", width=12, command=self.guardar_prestamo).pack(side="left", padx=5)
+        tk.Button(frame_botones, text="Limpiar", width=12, command=self.limpiar_prestamo).pack(side="left", padx=5)
+
+        # --- Tabla Libros ---
+        columnas = ("Codigo Libro", "Cedula", "autor" , "estado")
+        self.tabla_presta = ttk.Treeview(self.tab_prestamo, columns=columnas, show="headings")
+        self.tabla_presta.heading("Codigo Libro", text="Codigo Libro")
+        self.tabla_presta.heading("Cedula", text="Cedula")
+        self.tabla_presta.heading("autor", text="Autor")
+        self.tabla_presta.heading("estado", text="estado")
+        self.tabla_presta.pack(fill="both", expand=True, padx=15, pady=10)
+
+    # --- Metodos de accion ---
+    def guardar_prestamo(self):
+        if not self.txt_cod_presta.get().strip() or not self.txt_ced_presta.get().strip():
+            messagebox.showwarning("Atención", "Complete el codigo y cedula de la pesona", parent=self.ventana)
+            return
+        pass
+
+    def limpiar_prestamo(self):
+        self.txt_cod_presta.delete(0, tk.END)
+        self.txt_ced_presta.delete(0, tk.END)
+        self.txt_dias_presta.delete(0, tk.END)
+
+
+    #====================================================================================================   
+    # devoluciones 
+    #====================================================================================================
+    def armar_tab_devoluciones(self):
+    
+        frame_form = tk.LabelFrame(self.tab_devolucion, text="Devoluciones", padx=10, pady=10)
+        frame_form.pack(fill="x", padx=15, pady=10)
+            
+        # --- FILA 0:Cedula de persona y codigo libro ---
+        tk.Label(frame_form, text="Cedula de la persona:").grid(row=0, column=0, sticky="w", pady=5)
+        self.txt_ced_presta = tk.Entry(frame_form, width=22)
+        self.txt_ced_presta.grid(row=0, column=1, padx=10, pady=5)
+            
+        tk.Label(frame_form, text="Codigo de libro:").grid(row=0, column=2, sticky="w", padx=(15, 0), pady=5)
+        self.txt_lib_presta = tk.Entry(frame_form, width=22)
+        self.txt_lib_presta.grid(row=0, column=3, padx=10, pady=5)
+            
+                    
+        # --- Botones ---
+        frame_botones = tk.Frame(self.tab_devolucion)
+        frame_botones.pack(pady=5)
+        tk.Button(frame_botones, text="Devolver", width=12, command=self.guardar_prestamo).pack(side="left", padx=5)
+        tk.Button(frame_botones, text="Limpiar", width=12, command=self.limpiar_prestamo).pack(side="left", padx=5)
+    
+        # --- Tabla Libros ---
+        columnas = ("Cedula persona", "Codigo libro")
+        self.tabla_devolucion = ttk.Treeview(self.tab_devolucion, columns=columnas, show="headings")
+        self.tabla_devolucion.heading("Cedula persona", text="Cedula persona")
+        self.tabla_devolucion.heading("Codigo libro", text="Codigo libro")
+        self.tabla_devolucion.pack(fill="both", expand=True, padx=15, pady=10)
+    
+        # --- Metodos de accion ---
+    def guardar_prestamo(self):
+            if not self.txt_ced_presta.get().strip() or not self.txt_lib_presta.get().strip():
+                messagebox.showwarning("Atencion", "Complete la cedula y codigo del libro", parent=self.ventana)
+                return
+            pass
+    
+    def limpiar_prestamo(self):
+            self.txt_ced_presta.delete(0, tk.END)
+            self.txt_lib_presta.delete(0, tk.END)
+
+#====================================================================================================
+#====================================================================================================
+
+
+
+#====================================================================================================
+# Ventana Acerca de
+#====================================================================================================
+
+def ventana_acerca_de(root):
+    ventana = tk.Toplevel(root)
+    ventana.title("Acerca de")
+    ventana.geometry("450x350")
+    ventana.resizable(False, False)
+
+    tk.Label(
+        ventana,
+        text="Sistema de Biblioteca",
+        font=("Arial", 25, "bold")
+    ).pack(pady=20)
+
+    tk.Label(
+        ventana,
+        text="Sistema para la gestion de una biblioteca",
+        font=("Arial", 14)
+    ).pack(pady=5)
+
+    tk.Label(
+        ventana,
+        text="Registro de docentes y estudiantes\n"
+             "Registro y control de libros\n"
+             "Prestamos y devoluciones",
+        font=("Arial", 16),
+        justify="center"
+    ).pack(pady=15)
+
+    tk.Label(
+        ventana,
+        text="Desarrollado por:",
+        font=("Arial", 14, "bold")
+    ).pack()
+
+    tk.Label(
+        ventana,
+        text="Emerson Noel Hernandez Manzanares",
+        font=("Arial", 14 , "bold")
+    ).pack(pady=5)
+
+    tk.Label(
+        ventana,
+        text="Oliver Sebastian Naranjo Ramirez",
+        font=("Arial", 14 , "bold")
+    ).pack(pady=5)
+
+    tk.Button(
+        ventana,
+        text="Cerrar",
+        width=14,
+        command=ventana.destroy
+    ).pack(pady=15)
+
+
+# Prueba rapida individual
+if __name__ == "__main__":
+    root = tk.Tk()
+    root.title("Menu Principal - Biblioteca")
+    root.geometry("500x420")
+
+    tk.Label(root, text="Sistema de Biblioteca", font=("Arial", 14, "bold")).pack(pady=(20, 15))
+
+    tk.Button(root, text="REGISTRO DE DOCENTES Y ESTUDIANTES", width=35, height=2, command=lambda: VentanaPersonas(root)).pack(pady=8)
+    tk.Button(root, text="REGISTRO DE LIBROS", width=35, height=2,command=lambda: VentanaLibro(root)).pack(pady=8)
+    tk.Button(root, text="REGISTRO DE PRESTAMOS", width=35, height=2, command=lambda:VentanaPrestamo(root)).pack(pady=8)
+    tk.Button(root, text="ACERCA DE", width=35, height=2, command=lambda: ventana_acerca_de(root)).pack(pady=8)
+
+    root.mainloop()
+
