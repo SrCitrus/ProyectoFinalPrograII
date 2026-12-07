@@ -4,6 +4,7 @@ from datetime import date
 
 class PrestamoDAO:
 
+    #Registro del préstamo.
     @staticmethod
     def registrar_prestamo(
         id_persona,
@@ -14,11 +15,12 @@ class PrestamoDAO:
 
         conexion = Conexion.conectar()
 
+        
         try:
 
             cursor = conexion.cursor()
 
-            # Verificar que el libro esté disponible
+            # Verificar que el libro esté disponible y exista.
             cursor.execute("""
                 SELECT Estado
                 FROM Libros
@@ -33,7 +35,57 @@ class PrestamoDAO:
             if libro.Estado != "Disponible":
                 raise Exception("El libro no está disponible")
 
-            # Registrar préstamo
+            #Validación máximo de 15 días de préstamo.
+            dias_prestamo = (
+                fecha_devolucion - fecha_registro
+            ).days
+
+            if dias_prestamo <= 0:
+
+                raise Exception(
+                    "La fecha de devolución debe ser posterior a la fecha de registro."
+                )
+
+            if dias_prestamo > 15:
+
+                raise Exception(
+                    "La fecha de devolución no puede superar los 15 días."
+                )
+
+            #Verificación sobre préstamos pendiente en la persona.
+
+            cursor.execute("""
+            SELECT COUNT(*)
+            FROM Prestamos
+            WHERE IdPersona = ?
+            AND FechaRealDevolucion IS NULL
+            """, (id_persona,))
+
+            prestamos_pendientes = cursor.fetchone()[0]
+
+            if prestamos_pendientes > 0:
+
+                raise Exception(
+                    "La persona posee préstamos pendientes de devolución."
+                )
+
+            #Verificación de multas pendientes
+
+            cursor.execute("""
+            SELECT COUNT(*)
+            FROM Prestamos
+            WHERE IdPersona = ?
+            AND Multa > 0
+            """, (id_persona,))
+
+            multas_pendientes = cursor.fetchone()[0]
+
+            if multas_pendientes > 0:
+                raise Exception(
+                    "La persona posee multas pendientes. No es posible continuar."
+                )
+            
+            # Registrar préstamo en SQL
             cursor.execute("""
                 INSERT INTO Prestamos
                 (
@@ -52,7 +104,7 @@ class PrestamoDAO:
                 fecha_devolucion
             ))
 
-            # Actualizar estado del libro
+            # Actualizar estado del libro a préstado.
             cursor.execute("""
                 UPDATE Libros
                 SET Estado = 'Prestado'
@@ -75,6 +127,7 @@ class PrestamoDAO:
             cursor.close()
             conexion.close()
 
+    #Registro de devolución según ID del préstamo.
     @staticmethod
     def registrar_devolucion(id_prestamo):
 
@@ -113,7 +166,7 @@ class PrestamoDAO:
 
                 multa = dias_retraso * 525
 
-            # Actualizar préstamo
+            # Actualizar préstamo en SQL
             cursor.execute("""
                 UPDATE Prestamos
                 SET
@@ -127,7 +180,7 @@ class PrestamoDAO:
                 id_prestamo
             ))
 
-            # Liberar libro
+            # Liberar libro. Estado a Disponible.
             cursor.execute("""
                 UPDATE Libros
                 SET Estado = 'Disponible'
@@ -149,7 +202,7 @@ class PrestamoDAO:
 
             cursor.close()
             conexion.close()
-
+    #Consulta de préstamos registrados.
     @staticmethod
     def consultar_prestamos():
 
