@@ -76,6 +76,7 @@ class PrestamoDAO:
             FROM Prestamos
             WHERE IdPersona = ?
             AND Multa > 0
+            AND MultaPagada = 0
             """, (id_persona,))
 
             multas_pendientes = cursor.fetchone()[0]
@@ -202,6 +203,41 @@ class PrestamoDAO:
 
             cursor.close()
             conexion.close()
+
+
+    #Pago de multa
+    @staticmethod
+    def pagar_multa(id_prestamo):
+
+        conexion = Conexion.conectar()
+
+        try:
+            cursor = conexion.cursor()
+
+            cursor.execute("""
+                UPDATE Prestamos
+                SET MultaPagada = 1
+                WHERE IdPrestamo = ?
+                AND Multa > 0
+                AND MultaPagada = 0
+            """, (id_prestamo,))
+
+            if cursor.rowcount == 0:
+                raise Exception("El préstamo no tiene una multa pendiente de pago.")
+
+            conexion.commit()
+            return True
+
+        except Exception as e:
+            print("Error al pagar multa:")
+            print(e)
+            return str(e)
+
+        finally:
+            cursor.close()
+            conexion.close()
+
+    
     #Consulta de préstamos registrados.
     @staticmethod
     def consultar_prestamos():
@@ -229,5 +265,40 @@ class PrestamoDAO:
 
         finally:
 
+            cursor.close()
+            conexion.close()
+
+    @staticmethod
+    def consultar_libros_pendientes():
+
+        conexion = Conexion.conectar()
+
+        try:
+            cursor = conexion.cursor()
+
+            cursor.execute("""
+                SELECT
+                    l.CodigoLibro,
+                    l.ISBN,
+                    l.Nombre AS Titulo,
+                    per.IdPersona,
+                    per.TipoPersona,
+                    per.Nombre + ' ' + per.Apellidos AS NombrePersona,
+                    p.FechaDevolucion
+                FROM Prestamos p
+                INNER JOIN Libros l ON p.CodigoLibro = l.CodigoLibro
+                INNER JOIN Personas per ON p.IdPersona = per.IdPersona
+                WHERE p.FechaRealDevolucion IS NULL
+                ORDER BY p.FechaDevolucion ASC
+            """)
+
+            return cursor.fetchall()
+
+        except Exception as e:
+            print("Error al consultar libros pendientes:")
+            print(e)
+            return []
+
+        finally:
             cursor.close()
             conexion.close()

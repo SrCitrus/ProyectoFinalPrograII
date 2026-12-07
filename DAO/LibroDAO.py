@@ -4,7 +4,6 @@ from DAO.Conexion import Conexion
 class LibroDAO:
 
     @staticmethod
-
     def insertar_libro(
         codigo_libro,
         nombre,
@@ -13,7 +12,9 @@ class LibroDAO:
         edicion,
         publicacion,
         estado,
-        condicion
+        condicion,
+        publico_meta="General",
+        cantidad_disponible=1
     ):
 
         conexion = Conexion.conectar()
@@ -41,30 +42,16 @@ class LibroDAO:
             sql = """
             INSERT INTO Libros
             (
-                CodigoLibro,
-                Nombre,
-                ISBN,
-                Autor,
-                Edicion,
-                Publicacion,
-                Estado,
-                Condicion
+                CodigoLibro, Nombre, ISBN, Autor, Edicion,
+                Publicacion, Estado, Condicion, PublicoMeta, CantidadDisponible
             )
-            VALUES
-            (?,?,?,?,?,?,?,?)
+            VALUES (?,?,?,?,?,?,?,?,?,?)
             """
-
             cursor.execute(
                 sql,
                 (
-                    codigo_libro,
-                    nombre,
-                    isbn,
-                    autor,
-                    edicion,
-                    publicacion,
-                    estado,
-                    condicion
+                    codigo_libro, nombre, isbn, autor, edicion,
+                    publicacion, estado, condicion, publico_meta, cantidad_disponible
                 )
             )
 
@@ -158,7 +145,9 @@ class LibroDAO:
         edicion,
         publicacion,
         estado,
-        condicion
+        condicion,
+        publico_meta="General",
+        cantidad_disponible=1
     ):
 
         conexion = Conexion.conectar()
@@ -176,21 +165,16 @@ class LibroDAO:
                 Edicion = ?,
                 Publicacion = ?,
                 Estado = ?,
-                Condicion = ?
+                Condicion = ?,
+                PublicoMeta = ?,
+                CantidadDisponible = ?
             WHERE CodigoLibro = ?
             """
-
             cursor.execute(
                 sql,
                 (
-                    nombre,
-                    isbn,
-                    autor,
-                    edicion,
-                    publicacion,
-                    estado,
-                    condicion,
-                    codigo_libro
+                    nombre, isbn, autor, edicion, publicacion,
+                    estado, condicion, publico_meta, cantidad_disponible, codigo_libro
                 )
             )
 
@@ -300,6 +284,36 @@ class LibroDAO:
             print("Error al restaurar libro:")
             print(e)
             return False
+        finally:
+            cursor.close()
+            conexion.close()
+
+
+    #Filtrar libro por tipo de dato.
+    @staticmethod
+    def filtrar_libros(criterio, texto):
+        columnas_validas = {
+            "Nombre": "Nombre",
+            "Codigo": "CodigoLibro",
+            "ISBN": "ISBN",
+            "Autor": "Autor"
+        }
+        columna = columnas_validas.get(criterio, "Nombre")
+
+        conexion = Conexion.conectar()
+        try:
+            cursor = conexion.cursor()
+            sql = f"""
+                SELECT *
+                FROM Libros
+                WHERE {columna} LIKE ?
+                ORDER BY Nombre
+            """
+            cursor.execute(sql, (f"%{texto}%",))
+            return cursor.fetchall()
+        except Exception as e:
+            print("Error al filtrar libros:", e)
+            return []
         finally:
             cursor.close()
             conexion.close()

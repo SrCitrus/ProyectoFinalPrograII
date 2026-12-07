@@ -56,6 +56,16 @@ CREATE TABLE Libros (
 
     CONSTRAINT CK_Libros_Condicion
         CHECK (Condicion IN ('Nuevo','Bueno','Regular','Deteriorado'))
+    USE BibliotecaDB;
+    GO
+    ALTER TABLE Libros
+    ADD PublicoMeta VARCHAR(50) NOT NULL DEFAULT 'General',
+    CantidadDisponible INT NOT NULL DEFAULT 1;
+    GO
+    ALTER TABLE Libros
+    ADD CONSTRAINT CK_Libros_Cantidad
+    CHECK (CantidadDisponible >= 0);
+    GO
 );
 GO
 
@@ -71,6 +81,7 @@ CREATE TABLE Prestamos (
     FechaDevolucion DATE NOT NULL,
     FechaRealDevolucion DATE NULL,
     Multa DECIMAL(10,2) DEFAULT 0,
+    MultaPagada BIT NOT NULL DEFAULT 0,
 
     CONSTRAINT PK_Prestamos
         PRIMARY KEY (IdPrestamo),
@@ -90,7 +101,32 @@ CREATE TABLE Prestamos (
         CHECK (Multa >= 0)
 );
 GO
+/*==================================================
+FUNCIONARIOS
+==================================================*/
 
+CREATE TABLE Funcionarios (
+    IdFuncionario VARCHAR(20) NOT NULL,
+    Nombre VARCHAR(100) NOT NULL,
+    Usuario VARCHAR(50) NOT NULL,
+    Contrasena VARCHAR(100) NOT NULL,
+    Estado VARCHAR(15) NOT NULL,
+
+    CONSTRAINT PK_Funcionarios
+        PRIMARY KEY (IdFuncionario),
+
+    CONSTRAINT UQ_Funcionarios_Usuario
+        UNIQUE (Usuario),
+
+    CONSTRAINT CK_Funcionarios_Estado
+        CHECK (Estado IN ('Activo', 'Inactivo'))
+);
+GO
+
+-- Usuario inicial para poder ingresar al sistema
+INSERT INTO Funcionarios (IdFuncionario, Nombre, Usuario, Contrasena, Estado)
+VALUES ('100000', 'Administrador', 'admin', '1234', 'Activo');
+GO
 
 /*==================================================
  ÍNDICES
