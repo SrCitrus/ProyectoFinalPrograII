@@ -120,7 +120,7 @@ class PrestamoDAO:
             print("Error al registrar préstamo:")
             print(e)
 
-            return False
+            return str(e)
 
         finally:
 

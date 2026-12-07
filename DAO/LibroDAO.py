@@ -4,6 +4,7 @@ from DAO.Conexion import Conexion
 class LibroDAO:
 
     @staticmethod
+
     def insertar_libro(
         codigo_libro,
         nombre,
@@ -20,6 +21,22 @@ class LibroDAO:
         try:
 
             cursor = conexion.cursor()
+
+            cursor.execute("""
+
+            SELECT CodigoLibro
+
+            FROM Libros
+
+            WHERE CodigoLibro = ?
+
+            """, (codigo_libro,))
+
+            if cursor.fetchone():
+
+                raise Exception(
+                    "Ya existe un libro registrado con ese código."
+                )
 
             sql = """
             INSERT INTO Libros
@@ -60,7 +77,7 @@ class LibroDAO:
             print("Error al insertar libro:")
             print(e)
 
-            return False
+            return str(e)
 
         finally:
 

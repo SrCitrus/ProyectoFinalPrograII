@@ -77,7 +77,7 @@ class PersonaDAO:
             conexion.close()
 
     @staticmethod
-    def consultar_personas():
+    def consultar_docentes():
 
         conexion = Conexion.conectar()
 
@@ -88,7 +88,38 @@ class PersonaDAO:
             sql = """
             SELECT *
             FROM Personas
-            ORDER BY Nombre
+            WHERE TipoPersona = 'DOCENTE'
+            """
+
+            cursor.execute(sql)
+
+            return cursor.fetchall()
+
+        except Exception as e:
+
+            print("Error al consultar personas:")
+            print(e)
+
+            return []
+
+        finally:
+
+            cursor.close()
+            conexion.close()
+
+    @staticmethod
+    def consultar_estudiantes():
+
+        conexion = Conexion.conectar()
+
+        try:
+
+            cursor = conexion.cursor()
+
+            sql = """
+            SELECT *
+            FROM Personas
+            WHERE TipoPersona = 'ESTUDIANTE'
             """
 
             cursor.execute(sql)

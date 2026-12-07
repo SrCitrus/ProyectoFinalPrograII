@@ -147,7 +147,7 @@ class VentanaPersonas:
         
         tk.Label(frame_form, text="Estado Civil:").grid(row=2, column=2, sticky="w", padx=(15, 0), pady=5)
         self.cmb_estadoCivil_est = ttk.Combobox(frame_form,values=["Soltero","Casado"],state="readonly",width=19)
-        self.cmb_estadoCivil_estu.set("Soltero")
+        self.cmb_estadoCivil_est.set("Soltero")
         self.cmb_estadoCivil_est.grid(row=2 ,column=3, padx=10, pady=5)
 
         # --- FILA 3: Ano de Ingreso y Fecha de Nacimiento ---
@@ -183,6 +183,8 @@ class VentanaPersonas:
         self.tabla_est.heading("correo", text="Correo")
         self.tabla_est.heading("perfil", text="Perfil") 
         self.tabla_est.pack(fill="both", expand=True, padx=15, pady=10)
+
+        self.cargar_estudiantes()
         
 
         
@@ -214,7 +216,7 @@ class VentanaPersonas:
             
     def cargar_docentes(self):
         self.tabla_doc.delete(*self.tabla_doc.get_children())
-        datos = PersonaDAO.consultar_personas()
+        datos = PersonaDAO.consultar_docentes()
         print("Datos desde SQL:", datos) 
         for p in datos:
             self.tabla_doc.insert("", "end", values=(f"{p[1]} {p[2]}", p[0], p[4], p[9], p[10]))
@@ -275,11 +277,11 @@ class VentanaPersonas:
             messagebox.showerror("Error", "No se pudo guardar (revisa la consola y formato de fecha AAAA-MM-DD).")
             
     def cargar_estudiantes(self):
-        self.tabla_estu.delete(*self.tabla_estu.get_children())
-        datos = PersonaDAO.consultar_personas()
+        self.tabla_est.delete(*self.tabla_est.get_children())
+        datos = PersonaDAO.consultar_estudiantes()
         print("Datos desde SQL:", datos)
         for p in datos:
-            self.tabla_estu.insert("", "end", values=(f"{p[1]} {p[2]}", p[0], p[4], p[9], p[10]))
+            self.tabla_est.insert("", "end", values=(f"{p[1]} {p[2]}", p[0], p[4], p[9], p[10]))
 
     def limpiar_estudiante(self):
         self.txt_cedu_estu.delete(0, tk.END)
@@ -374,13 +376,6 @@ class VentanaLibro:
         self.tabla_lib.pack(fill="both", expand=True, padx=15, pady=10)
         self.cargar_libros()
 
-    # --- Metodos de accion ---
-    def guardar_libro(self):
-        if not self.txt_nom_lib.get().strip() or not self.txt_cod_lib.get().strip():
-            messagebox.showwarning("Atencion", "Complete el nombre y codigo del libro", parent=self.ventana)
-            return
-        pass
-
     def limpiar_libro(self):
         self.txt_nom_lib.delete(0, tk.END)
         self.txt_cod_lib.delete(0, tk.END)
@@ -395,6 +390,7 @@ class VentanaLibro:
     #====================================================================================================
 
     def armar_tab_inactivar(self):
+        print("ENTRE A ARMAR_TAB_INACTIVAR NUEVO") #Prueba
 
         frame_form = tk.LabelFrame(self.tab_inactivar, text="Inactivar", padx=10, pady=10)
         frame_form.pack(fill="x", padx=15, pady=10)
@@ -414,23 +410,33 @@ class VentanaLibro:
         tk.Button(frame_botones, text="Limpiar", width=12, command=self.restaurar_libro).pack(side="left", padx=5)
 
         # --- Tabla Libros ---
-        columnas = ("Cedula Docente", "codigo")
-        self.tabla_inac = ttk.Treeview(self.tab_libro, columns=columnas, show="headings")
-        self.tabla_inac.heading("Cedula docente", text="Cedula Docente")
-        self.tabla_inac.heading("codigo", text="Codigo")
-        self.tabla_inac.pack(fill="both", expand=True, padx=15, pady=10)
-        self.cargar_inactivos()
 
+        columnas = ("codigo", "nombre")
+
+        self.tabla_inac = ttk.Treeview(
+            self.tab_inactivar, columns=columnas, show="headings"
+        )
+
+        self.tabla_inac.heading( "codigo", text="Código"
+        )
+
+        self.tabla_inac.heading( "nombre", text="Nombre"
+        )
+
+        self.tabla_inac.pack(fill="both", expand=True, padx=15, pady=10
+        )
+
+        self.cargar_inactivos()
+        
     def guardar_libro(self):
+        print("ENTRE A GUARDAR_LIBRO NUEVO")
         codigo = self.txt_cod_lib.get().strip()
         nombre = self.txt_nom_lib.get().strip()
         if not nombre or not codigo:
             messagebox.showwarning("Atencion", "Complete el nombre y codigo del libro", parent=self.ventana)
             return
 
-        ok = LibroDAO.insertar_libro(
-            codigo,
-            nombre,
+        ok = LibroDAO.insertar_libro(codigo,nombre,
             self.txt_isbn_lib.get().strip(),
             self.txt_autor_lib.get().strip(),
             self.txt_edicion_lib.get().strip(),
@@ -438,12 +444,14 @@ class VentanaLibro:
             "Disponible",
             self.cmb_condicion_lib.get()
         )
-        if ok:
+        if ok is True:
             messagebox.showinfo("Listo", "Libro guardado.", parent=self.ventana)
+
             self.limpiar_libro()
             self.cargar_libros()
         else:
-            messagebox.showerror("Error", "No se pudo guardar el libro (revisa la consola).", parent=self.ventana)
+
+            messagebox.showerror("Error", str(ok), parent=self.ventana)
             
             
     def cargar_libros(self):
@@ -478,7 +486,7 @@ class VentanaLibro:
     def cargar_inactivos(self):
         self.tabla_inac.delete(*self.tabla_inac.get_children())
         for l in LibroDAO.consultar_libros():
-            if str(l.estado).lower() == "inactivo":
+            if str(l.Estado).lower() == "inactivo":
                 self.tabla_inac.insert("", "end", values=(l.CodigoLibro, l.Nombre))
                 
     def limpiar_inactivar(self):
@@ -584,15 +592,23 @@ class VentanaPrestamo:
 
         ok = PrestamoDAO.registrar_prestamo(cedula, codigo, fecha_registro, fecha_devolucion)
 
-        if ok:
-            messagebox.showinfo("Listo", f"Prestamo registrado hasta {fecha_devolucion}", parent=self.ventana)
+        print("VALOR DE OK:", ok) #Prueba de validación.
+
+        if ok is True:
+            messagebox.showinfo(
+                "Listo", f"Prestamo registrado hasta {fecha_devolucion}", 
+                parent=self.ventana
+            )
+            
             self.limpiar_prestamo()
             self.cargar_prestamos()
             self.cargar_devoluciones()
+
         else:
+
             messagebox.showerror(
                 "Error",
-                "No se pudo registrar el prestamo (verificar que el libro este disponible y la cedula exista).",
+                str(ok),
                 parent=self.ventana
             )
             
@@ -725,7 +741,7 @@ def ventana_acerca_de(root):
 
     tk.Label(
         ventana,
-        text="Desarrollado por:",
+        text="Desarrollado por: ",
         font=("Arial", 14, "bold")
     ).pack()
 
@@ -737,7 +753,7 @@ def ventana_acerca_de(root):
 
     tk.Label(
         ventana,
-        text="Oliver Sebastian Naranjo Ramirez",
+        text="Oliver Sebastián Naranjo Ramírez",
         font=("Arial", 14 , "bold")
     ).pack(pady=5)
 
