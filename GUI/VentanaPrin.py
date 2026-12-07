@@ -2,6 +2,7 @@ import tkinter as tk
 from tkinter import ttk, messagebox
 import sys
 import os
+from datetime import datetime
 
 sys.path.append(
     os.path.dirname(
@@ -147,7 +148,7 @@ class VentanaPersonas:
         tk.Label(frame_form, text="Estado Civil:").grid(row=2, column=2, sticky="w", padx=(15, 0), pady=5)
         self.cmb_estadoCivil_est = ttk.Combobox(frame_form,values=["Soltero","Casado"],state="readonly",width=19)
         self.cmb_estadoCivil_estu.set("Soltero")
-        self.cmb_estadoCivil_estu.grid(row=2 ,column=3, padx=10, pady=5)
+        self.cmb_estadoCivil_est.grid(row=2 ,column=3, padx=10, pady=5)
 
         # --- FILA 3: Ano de Ingreso y Fecha de Nacimiento ---
         tk.Label(frame_form, text="Anio de Ingreso:").grid(row=3, column=0, sticky="w", pady=5)
@@ -236,13 +237,30 @@ class VentanaPersonas:
         anio = self.txt_anio_estu.get().strip()
         fecha_ingreso = f"{anio}-01-01" if len(anio) == 4 and anio.isdigit() else anio
 
+        #Validación del formato del año.
+
+        try:
+
+            datetime.strptime(
+                self.txt_fecha_nac_estu.get().strip(),
+                "%Y-%m-%d"
+            )
+
+        except ValueError:
+
+            messagebox.showerror(
+                "Error",
+                "La fecha de nacimiento debe tener formato AAAA-MM-DD."
+            )
+            return
+
         ok = PersonaDAO.insertar_persona(
             self.txt_cedu_estu.get().strip(),
             self.txt_nom_estu.get().strip(),
             self.txt_apelli_estu.get().strip(),
             self.txt_nacio_estu.get().strip(),
             self.cmb_carrera_estu.get(),
-            self.cmb_estadoCivil_estu.get(),
+            self.cmb_estadoCivil_est.get(),
             fecha_ingreso,
             self.txt_fecha_nac_estu.get().strip(),
             self.txt_tel_estu.get().strip(),
@@ -269,7 +287,7 @@ class VentanaPersonas:
         self.txt_apelli_estu.delete(0, tk.END)
         self.txt_nacio_estu.delete(0, tk.END)
         self.cmb_carrera_estu.set("Secretariado")
-        self.cmb_estadoCivil_estu.set("Soltero")
+        self.cmb_estadoCivil_est.set("Soltero")
         self.txt_fecha_nac_estu.delete(0, tk.END)
         self.txt_tel_estu.delete(0, tk.END)
         self.txt_correo_estu.delete(0, tk.END)
